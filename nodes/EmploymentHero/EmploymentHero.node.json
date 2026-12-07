@@ -1,0 +1,18 @@
+{
+  "node": "n8n-nodes-employment-hero.employmentHero",
+  "nodeVersion": "1.0",
+  "codexVersion": "1.0",
+  "categories": ["Miscellaneous"],
+  "resources": {
+    "credentialDocumentation": [
+      {
+        "url": "https://developer.employmenthero.com/api-references/authentication"
+      }
+    ],
+    "primaryDocumentation": [
+      {
+        "url": "https://developer.employmenthero.com/api-references/"
+      }
+    ]
+  }
+}

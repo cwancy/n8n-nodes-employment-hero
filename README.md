@@ -1,15 +1,15 @@
-# n8n-nodes-lookout
+# n8n-nodes-employment-hero
 
-[![npm version](https://img.shields.io/npm/v/n8n-nodes-lookout?logo=npm&color=CB3837)](https://www.npmjs.com/package/n8n-nodes-lookout)
-[![npm downloads](https://img.shields.io/npm/dm/n8n-nodes-lookout)](https://www.npmjs.com/package/n8n-nodes-lookout)
-[![npm license](https://img.shields.io/npm/l/n8n-nodes-lookout)](https://www.npmjs.com/package/n8n-nodes-lookout)
+[![npm version](https://img.shields.io/npm/v/n8n-nodes-employment-hero?logo=npm&color=CB3837)](https://www.npmjs.com/package/n8n-nodes-employment-hero)
+[![npm downloads](https://img.shields.io/npm/dm/n8n-nodes-employment-hero)](https://www.npmjs.com/package/n8n-nodes-employment-hero)
+[![npm license](https://img.shields.io/npm/l/n8n-nodes-employment-hero)](https://www.npmjs.com/package/n8n-nodes-employment-hero)
 
-This is an n8n community node for the Lookout care management API. It exposes the REST operations documented at [developers.thelookoutway.com](https://developers.thelookoutway.com/docs/overview) as n8n operations.
+This is an n8n community node for the Employment Hero HR platform. It exposes the REST endpoints documented at [developer.employmenthero.com](https://developer.employmenthero.com/api-references/) as n8n operations.
 
-All logos, trademarks and marketing material relating to Lookout belong solely to The Lookout Way.
+All logos, trademarks and marketing material relating to Employment Hero belong solely to Employment Hero.
 
 > [!WARNING]
-> Some features may lack functionality before the release of version 1.0.0. Please be mindful that there may be breaking changes between now and version 1.0.0. Various enum fields may have inconsistencies or errors when compared to Lookout docs. Please create an issue if you spot anything.
+> Some features may lack functionality before the release of version 1.0.0. Please be mindful that there may be breaking changes between now and version 1.0.0. Various enum fields may have inconsistencies or errors when compared to Employment Hero docs. Please create an issue if you spot anything.
 
 [n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/n8n-community-license/) workflow automation platform.
 
@@ -27,32 +27,26 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 
 ## Operations
 
-Operations are grouped by the same categories used in the Lookout API reference. The resource list contains:
+The node covers 291 operations across 64 resources. Resources and operations follow the sections and order of the Employment Hero API reference, so `Asset`, `Employee`, `Leave Request` and `Timesheet Entry` in n8n match the same names in the docs. Each operation maps to one endpoint.
 
-- Admin & Access: access roles, communities, community roles, staffers
-- Billing & Finance: billing runs, budgets, invoices, purchase orders, rates and supplier invoices
-- Care Planning & Clinical: care plans, assessments, observations and clinical records
-- Client & Care Recipient: clients, care recipients, notes, contacts and related records
-- Configuration & Custom Field: custom fields, award rules and account configuration
-- Funding & Agreement: funding agreements, packages and budgets
-- Platform & System: system information, webhooks and platform resources
-- Scheduling & Service Delivery: rosters, visits, events and service delivery
-- Workflow: workflow definitions, stages and transitions
-- Workforce & Compliance: workers, verifications, compliance and training records
+List operations take their query parameters in a Filters collection. Filters that the API documents as nested objects, such as the disciplinary summary name filters, take a JSON object and are sent as `name_filters[entity]=...`. Array filters take a JSON array and are sent as repeated parameters. Parameters that the API marks as required are labelled `Required.` in the filter description.
 
-Each operation maps to one endpoint. List operations expose the endpoint filters in a Filters collection. Filters that use Lookout's operators (`eq`, `ne`, `gt`, `gte`, `lt`, `lte`) take a JSON object, for example `{"gte":"2024-01-01"}`, which is sent as `created_at[gte]=2024-01-01`. Array filters take a JSON array, for example `[1,2]`, which is sent as repeated `ids[]` parameters.
+Create and update operations send required fields as individual parameters and the remaining fields in an Additional Fields or Update Fields collection. Fields typed as arrays or objects in the API take JSON, for example `["Laptop"]` or `{"member_id":"..."}`.
 
-Create and update operations send required fields as individual parameters and remaining fields in an Additional Fields or Update Fields collection. Request bodies are wrapped in the `data` object that the Lookout API expects.
+File upload operations (asset files, certification files, goal files and the rest) send `multipart/form-data`. Each file entry names the binary property on the incoming item that holds the file, defaulting to `data`, so put the file on the item with a Read Binary File or HTTP Request node before the upload step.
 
 ## Credentials
 
-Create a platform API key in Lookout under Settings > Manage API keys > New Platform API Auth. The user creating the key needs the Technical role. The credential requires:
+Create an OAuth 2.0 application in the Employment Hero developer portal. The portal is available on Platinum plans and above, and you reach it from the menu under your profile name in the HR platform. The portal gives you a client ID and client secret.
 
-- Base URL: shown in the API Details panel, in the form `https://api.thelookoutapp.com/api/<company_id>/`
-- API Identifier: the identifier of the API key
-- API Secret: the secret of the API key
+In the portal, set the redirect URL to the OAuth Redirect URL that n8n shows in the credential. The credential uses the PKCE grant type with these endpoints:
 
-The node sends `Authorization: Bearer <identifier>:<secret>` on every request. The credential test calls `GET /me` on the base URL, which returns the API key details for any valid key.
+- Authorization URL: `https://oauth.employmenthero.com/oauth2/authorize`
+- Access Token URL: `https://oauth.employmenthero.com/oauth2/token`
+
+Access tokens expire after 15 minutes. n8n refreshes them with the refresh token, which currently has no expiry, so the credential stays valid until access is revoked. Refresh tokens are sensitive; they act as a long-lived key to the organisation.
+
+The account used during authorization can only reach the data its roles and permissions allow. Use an admin or owner account when the workflow needs the whole organisation.
 
 ## Compatibility
 
@@ -60,7 +54,11 @@ Requires n8n with community node support and `n8nNodesApiVersion` 1.
 
 ## Usage
 
-Select a resource, then an operation. List operations accept pagination filters (`page`, `per`) and any endpoint-specific filters. Refer to the [Lookout API reference](https://developers.thelookoutway.com/reference) for the fields each endpoint accepts.
+Select a resource, then an operation. Most operations need an organisation ID, and operations on a single record also need that record's ID. List operations accept pagination through `page_index` and `item_per_page` in the Filters collection, plus any filters the endpoint documents.
+
+The node returns the response body as Employment Hero sends it, so response data sits under the `data` key.
+
+Refer to the [Employment Hero API reference](https://developer.employmenthero.com/api-references/) for the fields each endpoint accepts.
 
 ## Releasing
 
@@ -71,7 +69,7 @@ npm records the provenance attestation against this repository, commit, and work
 One-time npm setup:
 
 1. Publish the package once so it exists on npmjs.com. Use a granular access token stored as the `NPM_TOKEN` repository secret for this first publish.
-2. In the package settings on npmjs.com, open Publish access, then Trusted Publishers, and add a GitHub Actions publisher for owner `cwancy`, repository `n8n-nodes-lookout`, and workflow `publish.yml`.
+2. In the package settings on npmjs.com, open Publish access, then Trusted Publishers, and add a GitHub Actions publisher for owner `cwancy`, repository `n8n-nodes-employment-hero`, and workflow `publish.yml`.
 3. After the first trusted publishing run succeeds, revoke the temporary token and delete the `NPM_TOKEN` secret. The workflow falls back to OIDC when the secret is absent.
 
 The workflow keeps the `NPM_TOKEN` path optional, so a token can still be used as a fallback. A token must be a granular access token with read and write access to this package; npm requires 2FA bypass or an automation token when the account enforces 2FA.
@@ -95,5 +93,5 @@ npm audit signatures
 ## Resources
 
 - [n8n community nodes documentation](https://docs.n8n.io/integrations/community-nodes/)
-- [Lookout API overview](https://developers.thelookoutway.com/docs/overview)
-- [Lookout API reference](https://developers.thelookoutway.com/reference)
+- [Employment Hero API reference](https://developer.employmenthero.com/api-references/)
+- [Employment Hero authentication](https://developer.employmenthero.com/api-references/authentication)

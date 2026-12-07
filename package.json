@@ -1,15 +1,15 @@
 {
-  "name": "n8n-nodes-lookout",
-  "version": "0.2.4",
-  "description": "n8n community node for the Lookout care management API",
+  "name": "n8n-nodes-employment-hero",
+  "version": "0.1.0",
+  "description": "n8n community node for the Employment Hero HR platform API",
   "license": "MIT",
-  "homepage": "https://github.com/cwancy/n8n-nodes-lookout#readme",
+  "homepage": "https://github.com/cwancy/n8n-nodes-employment-hero#readme",
   "keywords": [
     "n8n-community-node-package",
     "n8n",
-    "lookout",
-    "home care",
-    "care management"
+    "employment hero",
+    "hr platform",
+    "payroll"
   ],
   "author": {
     "name": "Clancy Lewis",
@@ -17,10 +17,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/cwancy/n8n-nodes-lookout.git"
+    "url": "https://github.com/cwancy/n8n-nodes-employment-hero.git"
   },
   "bugs": {
-    "url": "https://github.com/cwancy/n8n-nodes-lookout/issues"
+    "url": "https://github.com/cwancy/n8n-nodes-employment-hero/issues"
   },
   "scripts": {
     "build": "n8n-node build",
@@ -43,10 +43,10 @@
     "n8nNodesApiVersion": 1,
     "strict": true,
     "credentials": [
-      "dist/credentials/LookoutApi.credentials.js"
+      "dist/credentials/EmploymentHeroOAuth2Api.credentials.js"
     ],
     "nodes": [
-      "dist/nodes/Lookout/Lookout.node.js"
+      "dist/nodes/EmploymentHero/EmploymentHero.node.js"
     ]
   },
   "devDependencies": {
@@ -54,7 +54,7 @@
     "eslint": "9.32.0",
     "prettier": "3.6.2",
     "release-it": "^21.1.0",
-    "typescript": "5.9.2"
+    "typescript": "^5.9.2"
   },
   "peerDependencies": {
     "n8n-workflow": "*"

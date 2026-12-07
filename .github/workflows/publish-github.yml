@@ -54,7 +54,7 @@ jobs:
 
       - name: Configure GitHub package
         run: |
-          npm pkg set name="@cwancy/n8n-nodes-lookout"
+          npm pkg set name="@cwancy/n8n-nodes-employment-hero"
           npm pkg set publishConfig.registry="https://npm.pkg.github.com"
           npm pkg set publishConfig.provenance=false --json
           npm pkg delete publishConfig.access
