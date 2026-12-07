@@ -1,3 +1,21 @@
+# Publishes this n8n community node package to npm on every version tag push.
+#
+# ─── AUTHENTICATION ────────────────────────────────────────────────────────────
+#
+# The workflow prefers the NPM_TOKEN repository secret and falls back to npm
+# Trusted Publishing (OIDC) whenever that secret is missing or unusable:
+#
+#   1. NPM_TOKEN is set and `npm whoami` accepts it -> publish with the token.
+#   2. NPM_TOKEN is missing, revoked, malformed, or cannot publish this package
+#      (missing permissions / 2FA enforced) -> publish through the OIDC trusted
+#      publishing exchange configured under Publish access > Trusted Publishers
+#      on npmjs.com (repository cwancy/n8n-nodes-employment-hero, workflow
+#      publish.yml).
+#
+# Provenance is signed by GitHub's OIDC provider in both cases, because the job
+# always requests id-token: write. Delete the NPM_TOKEN secret once trusted
+# publishing is configured to run fully secretless.
+
 name: Publish
 
 on:
@@ -56,10 +74,93 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Resolve npm authentication
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          
+          AUTH_METHOD="oidc"
+
+          if [ -z "${NPM_TOKEN:-}" ]; then
+            echo "NPM_TOKEN secret is not set - using npm Trusted Publishing (OIDC)."
+          else
+            # npm Trusted Publishing needs npm >= 11.5.1 for the OIDC exchange.
+            if ! node -e '
+              const [major, minor, patch] = process.argv[1]
+                .split("-")[0]
+                .split(".")
+                .map(Number);
+              const ok =
+                major > 11 || (major === 11 && (minor > 5 || (minor === 5 && patch >= 1)));
+              process.exit(ok ? 0 : 1);
+            ' "$(npm --version)"; then
+              echo "::warning::npm $(npm --version) does not support Trusted Publishing (OIDC); npm 11.5.1 or newer is required for the fallback path."
+            fi
+
+            # Validate the token before trusting it, so a revoked or malformed
+            # secret degrades to OIDC instead of failing the release.
+            TOKEN_NPMRC="$RUNNER_TEMP/npm-token.npmrc"
+            printf '//registry.npmjs.org/:_authToken=%s\n' "$NPM_TOKEN" > "$TOKEN_NPMRC"
+            chmod 600 "$TOKEN_NPMRC"
+
+            if WHOAMI="$(NPM_CONFIG_USERCONFIG="$TOKEN_NPMRC" npm whoami --registry=https://registry.npmjs.org 2>&1)"; then
+              echo "NPM_TOKEN validated - authenticated to npm as '${WHOAMI}'."
+              echo "NPM_CONFIG_USERCONFIG=$TOKEN_NPMRC" >> "$GITHUB_ENV"
+              AUTH_METHOD="token"
+            else
+              echo "::warning::NPM_TOKEN is set but could not be validated - falling back to npm Trusted Publishing (OIDC)."
+              echo "npm whoami output: ${WHOAMI}"
+              rm -f "$TOKEN_NPMRC"
+            fi
+          fi
+
+          echo "Using npm authentication method: ${AUTH_METHOD}"
+          echo "NPM_AUTH_METHOD=${AUTH_METHOD}" >> "$GITHUB_ENV"
+
       - name: Release to npm
         env:
           CI: "true"
-        run: npm run release
+        run: |
+          set -uo pipefail
+
+          if npm run release; then
+            echo "Published with npm ${NPM_AUTH_METHOD:-oidc} authentication."
+            exit 0
+          fi
+
+          if [ "${NPM_AUTH_METHOD:-oidc}" != "token" ]; then
+            echo "::error::Release failed using npm Trusted Publishing (OIDC)."
+            exit 1
+          fi
+
+          PACKAGE="$(node -p 'require("./package.json").name')"
+          VERSION="$(node -p 'require("./package.json").version')"
+
+          # A token can be valid for `npm whoami` yet still lack publish rights
+          # for this package (or require 2FA). Treat that as "not valid" and
+          # fall back to npm Trusted Publishing (OIDC).
+          ALREADY_PUBLISHED="$(npm view "$PACKAGE@$VERSION" version \
+            --prefer-online \
+            --fetch-retries=0 \
+            --fetch-timeout=10000 \
+            --registry=https://registry.npmjs.org 2>/dev/null || true)"
+
+          if [ "$ALREADY_PUBLISHED" = "$VERSION" ]; then
+            echo "$PACKAGE@$VERSION is already on the registry - nothing left to publish."
+            exit 0
+          fi
+
+          echo "::warning::Publishing with NPM_TOKEN failed - retrying with npm Trusted Publishing (OIDC)."
+
+          # Drop the token so npm performs the OIDC trusted publishing exchange.
+          OIDC_NPMRC="$RUNNER_TEMP/npm-oidc.npmrc"
+          : > "$OIDC_NPMRC"
+          export NPM_CONFIG_USERCONFIG="$OIDC_NPMRC"
+          echo "NPM_CONFIG_USERCONFIG=$OIDC_NPMRC" >> "$GITHUB_ENV"
+          unset NODE_AUTH_TOKEN
+
+          npm run release
 
       - name: Verify publication
         timeout-minutes: 21

@@ -70,9 +70,15 @@ One-time npm setup:
 
 1. Publish the package once so it exists on npmjs.com. Use a granular access token stored as the `NPM_TOKEN` repository secret for this first publish.
 2. In the package settings on npmjs.com, open Publish access, then Trusted Publishers, and add a GitHub Actions publisher for owner `cwancy`, repository `n8n-nodes-employment-hero`, and workflow `publish.yml`.
-3. After the first trusted publishing run succeeds, revoke the temporary token and delete the `NPM_TOKEN` secret. The workflow falls back to OIDC when the secret is absent.
+3. After the first trusted publishing run succeeds, revoke the temporary token and delete the `NPM_TOKEN` secret.
 
-The workflow keeps the `NPM_TOKEN` path optional, so a token can still be used as a fallback. A token must be a granular access token with read and write access to this package; npm requires 2FA bypass or an automation token when the account enforces 2FA.
+Authentication resolution, in order:
+
+1. If `NPM_TOKEN` is set and `npm whoami` accepts it, the workflow writes the token to a private `.npmrc` and publishes with it.
+2. If `NPM_TOKEN` is absent, revoked, malformed, or rejected, the workflow warns and publishes through npm Trusted Publishing (OIDC) instead.
+3. If a publish attempt with the token fails (for example a read-only token, or 2FA enforced on the account), the workflow retries once with OIDC. The retry is skipped when the version is already on the registry.
+
+The token path is therefore optional. A token must be a granular access token with read and write access to this package; npm requires 2FA bypass or an automation token when the account enforces 2FA.
 
 To publish a release:
 
