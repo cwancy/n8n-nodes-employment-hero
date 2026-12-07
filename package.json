@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-employment-hero",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "n8n community node for the Employment Hero HR platform API",
   "license": "MIT",
   "homepage": "https://github.com/cwancy/n8n-nodes-employment-hero#readme",
