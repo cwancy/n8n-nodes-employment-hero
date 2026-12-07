@@ -1,21 +1,3 @@
-# Publishes this n8n community node package to npm on every version tag push.
-#
-# ─── AUTHENTICATION ────────────────────────────────────────────────────────────
-#
-# The workflow prefers the NPM_TOKEN repository secret and falls back to npm
-# Trusted Publishing (OIDC) whenever that secret is missing or unusable:
-#
-#   1. NPM_TOKEN is set and `npm whoami` accepts it -> publish with the token.
-#   2. NPM_TOKEN is missing, revoked, malformed, or cannot publish this package
-#      (missing permissions / 2FA enforced) -> publish through the OIDC trusted
-#      publishing exchange configured under Publish access > Trusted Publishers
-#      on npmjs.com (repository cwancy/n8n-nodes-employment-hero, workflow
-#      publish.yml).
-#
-# Provenance is signed by GitHub's OIDC provider in both cases, because the job
-# always requests id-token: write. Delete the NPM_TOKEN secret once trusted
-# publishing is configured to run fully secretless.
-
 name: Publish
 
 on:
@@ -79,7 +61,7 @@ jobs:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -euo pipefail
-          
+
           AUTH_METHOD="oidc"
 
           if [ -z "${NPM_TOKEN:-}" ]; then
